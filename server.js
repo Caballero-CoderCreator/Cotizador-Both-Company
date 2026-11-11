@@ -7,8 +7,8 @@ const path      = require('path');
 const Anthropic = require('@anthropic-ai/sdk');
 const puppeteer = require('puppeteer');
 
-const LOGO_B64 = 'data:image/jpeg;base64,' +
-  fs.readFileSync(path.join(__dirname, 'logo.jpeg')).toString('base64');
+const LOGO_B64 = 'data:image/svg+xml;base64,' +
+  fs.readFileSync(path.join(__dirname, 'logo.svg')).toString('base64');
 
 // ── Chrome compartido para generar PDFs ──
 // Lanzar un Chrome por cotización dejaba procesos colgados en Railway hasta agotar
@@ -160,8 +160,9 @@ const OFERENTE = {
   nrc:           '251642-9',
   giro:          'Comerciante — Venta al por mayor de otros productos',
   contacto:      'Juan Ramón Caballero',
-  telefono:      '7585-9073',
+  telefono:      '7217-3753 / 7585-9073',
   correo:        'bothcompanysv@gmail.com',
+  web:           'bothcompanysv.com',
 };
 
 const DECLARACION_DEFAULT =
@@ -183,8 +184,9 @@ const SYSTEM_PROMPT = `Eres el generador de cotizaciones de Both Company, empres
 DATOS DE LA EMPRESA:
 - Empresa: Both Company
 - Contacto: Juan Ramon Caballero
-- WhatsApp: 7585-9073
+- WhatsApp: 7217-3753 / 7585-9073
 - Email: bothcompanysv@gmail.com
+- Web: bothcompanysv.com
 - NRC: 2516429
 - Banco: Banco Cuscatlán #001-401-00-053402-6 — Juan Ramon Caballero
 
@@ -502,7 +504,7 @@ app.post('/gobierno/borrador', async (req, res) => {
 // ── POST /gobierno/generar — items ya editados -> PDF 2 páginas + correlativo + CRM ──
 app.post('/gobierno/generar', async (req, res) => {
   const {
-    institucion, tipoPersona, items, validez, formaPago,
+    institucion, atencion, tipoPersona, items, validez, formaPago,
     formaEntrega, lugarEntrega, garantia, declaracion,
   } = req.body;
 
@@ -517,6 +519,7 @@ app.post('/gobierno/generar', async (req, res) => {
       numero:       nextQuoteNumberGob(),
       fecha:        fechaHoy(),
       institucion,
+      atencion:     (atencion || '').toString().trim(),
       tipoPersona:  tipoPersona === 'jurídica' ? 'jurídica' : 'natural',
       oferente:     OFERENTE,
       items:        itemsCalc,
@@ -637,7 +640,8 @@ function generarHtmlCotizacion(d, conBanco, conFirma, logoB64) {
         <img src="${logoB64}" alt="Both Company" style="height:58px;width:auto;display:block;margin-bottom:7px" />
         <div style="font-size:10.5px;color:#8A857B;line-height:1.6">
           Uniformes · Bordados · Estampados — El Salvador<br>
-          bothcompanysv@gmail.com · WhatsApp 7585-9073 · NRC: 2516429
+          <strong style="color:#423E37">bothcompanysv.com</strong> · bothcompanysv@gmail.com<br>
+          WhatsApp 7217-3753 · 7585-9073 · NRC: 2516429
         </div>
       </td>
       <td style="text-align:right;vertical-align:top">
@@ -706,7 +710,7 @@ function generarHtmlCotizacion(d, conBanco, conFirma, logoB64) {
 
   <div style="margin-top:16px;padding-top:13px;border-top:2px solid #C4923A">
     <div class="serif" style="font-weight:600;color:#14130F;font-size:14px">Juan Ramón Caballero</div>
-    <div style="font-size:10.5px;color:#8A857B;margin-top:2px">Both Company · WhatsApp 7585-9073 · bothcompanysv@gmail.com</div>
+    <div style="font-size:10.5px;color:#8A857B;margin-top:2px">Both Company · WhatsApp 7217-3753 · 7585-9073 · bothcompanysv@gmail.com · bothcompanysv.com</div>
   </div>
 
   ${firmaSection}
@@ -816,7 +820,8 @@ function generarHtmlCotizacionGobierno(d, logoB64) {
         <img src="${logoB64}" alt="Both Company" style="height:54px;width:auto;display:block;margin-bottom:6px" />
         <div style="font-size:10px;color:#8A857B;line-height:1.6">
           Uniformes · Bordados · Estampados — El Salvador<br>
-          ${d.oferente.correo} · WhatsApp ${d.oferente.telefono} · NRC: ${d.oferente.nrc}
+          <strong style="color:#423E37">${d.oferente.web || 'bothcompanysv.com'}</strong> · ${d.oferente.correo}<br>
+          WhatsApp ${d.oferente.telefono.replace(' / ', ' · ')} · NRC: ${d.oferente.nrc}
         </div>
       </td>
       <td style="text-align:right;vertical-align:top">
@@ -833,6 +838,7 @@ function generarHtmlCotizacionGobierno(d, logoB64) {
   <div style="margin-bottom:14px;font-size:11.5px">
     <span style="font-size:9.5px;text-transform:uppercase;letter-spacing:1.5px;color:#A67C2E;font-weight:700">Señores</span><br>
     <strong class="serif" style="font-size:16px;color:#14130F">${d.institucion}</strong>
+    ${d.atencion ? `<div style="margin-top:4px;font-size:11.5px;color:#423E37">Atención: <strong style="color:#14130F">${d.atencion}</strong></div>` : ''}
   </div>
 
   <!-- DATOS DEL OFERENTE -->
@@ -929,7 +935,7 @@ function generarPreviewGobierno(d) {
     <div style="background:#ffffff;border-radius:10px;padding:20px 22px;color:#423E37;font-family:'Plus Jakarta Sans',sans-serif">
       <div style="border-left:3px solid #C4923A;padding-left:12px;margin-bottom:14px">
         <h3 style="font-family:'Fraunces',Georgia,serif;font-weight:600;font-size:18px;color:#14130F;margin:0">${d.institucion}</h3>
-        <p style="font-size:12px;color:#8A857B;margin:2px 0 0">${d.numero} · ${d.fecha} · Oferta de gobierno</p>
+        <p style="font-size:12px;color:#8A857B;margin:2px 0 0">${d.numero} · ${d.fecha} · Oferta de gobierno${d.atencion ? ' · Atn. ' + d.atencion : ''}</p>
       </div>
       <table style="width:100%;border-collapse:collapse;font-size:13px">
         <thead>
@@ -995,7 +1001,7 @@ async function guardarGobiernoEnCRM(datos, pdfBuffer) {
     method: 'POST', headers: { ...h, Prefer: 'return=minimal' },
     body: JSON.stringify({
       cliente_id: clienteId, numero: datos.numero, estado: 'borrador',
-      total: datos.total, notas: `Cotización gobierno · ${datos.institucion}`,
+      total: datos.total, notas: `Cotización gobierno · ${datos.institucion}${datos.atencion ? ' · Atn. ' + datos.atencion : ''}`,
       pdf_url: pdfUrl,
       datos: {
         tipo: 'gobierno', institucion: datos.institucion, items: datos.items,

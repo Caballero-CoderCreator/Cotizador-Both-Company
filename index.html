@@ -726,6 +726,12 @@
           <input type="text" id="g_institucion" value="Alcaldía de San Salvador Centro" />
         </div>
       </div>
+      <div class="form-row single" style="margin-bottom:16px">
+        <div>
+          <label>Atención a (opcional)</label>
+          <input type="text" id="g_atencion" placeholder="Nombre de la persona que solicita la oferta" />
+        </div>
+      </div>
       <div class="form-row single">
         <div>
           <label>Requerimiento del cliente <span class="required">*</span></label>
@@ -1101,7 +1107,8 @@
     fetch('/gobierno/generar', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        institucion, tipoPersona: document.getElementById('g_tipoPersona').value,
+        institucion, atencion: document.getElementById('g_atencion').value.trim(),
+        tipoPersona: document.getElementById('g_tipoPersona').value,
         items,
         validez:      document.getElementById('g_validez').value,
         formaPago:    document.getElementById('g_formaPago').value,
