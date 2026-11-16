@@ -179,6 +179,17 @@ app.use(express.static(path.join(__dirname)));
 // ───────────────────────────────────────────────────────────────────
 //  SYSTEM PROMPT — se cachea automáticamente (ahorra costo)
 // ───────────────────────────────────────────────────────────────────
+// Prioridad de precios, compartida por la cotización normal y la de gobierno.
+// Antes el prompt traía una tabla vieja y una regla que mandaba "ajustar el precio si hay bordado":
+// por eso un "$23.00 incluye logo bordado" salía a $25.50 (le sumaba $3.50 de bordado adicional).
+const REGLAS_PRECIO = `REGLAS DE PRECIO (en este orden, sin excepciones):
+1. EL PRECIO DEL MENSAJE MANDA. Si el mensaje trae un precio para un producto, ese es el precio unitario. Cópialo exacto en "precioMensaje" y en el precio unitario. No lo cambies, no lo redondees y no le sumes nada: ni bordado, ni logo, ni tallas grandes, ni reflectivo, ni IVA. Si el mensaje dice que el producto "incluye" algo (logo bordado, estampado, reflectivo), eso ya está dentro de ese precio.
+2. Si lo que trae el mensaje es el total de la línea y no el precio por pieza, divide entre la cantidad y pon ese precio por pieza en "precioMensaje".
+3. SOLO si un producto no trae precio en el mensaje, toma el precio del CATÁLOGO y pon "precioMensaje": null. Usa el escalón según la cantidad (1-11, 12-99, 100+, salvo que el producto indique otros). Los precios del catálogo ya incluyen 1 logo; suma logos extra, manga larga o recargos del catálogo solo si el mensaje los pide.
+4. Si el producto no está en el catálogo, usa el más parecido.
+5. No agregues líneas que el mensaje no pide (por ejemplo, una línea aparte de bordado cuando el precio ya incluye el logo).
+6. El IVA lo calcula el sistema: no lo sumes a ningún precio.`;
+
 const SYSTEM_PROMPT = `Eres el generador de cotizaciones de Both Company, empresa salvadoreña de uniformes y prendas personalizadas.
 
 DATOS DE LA EMPRESA:
@@ -190,32 +201,12 @@ DATOS DE LA EMPRESA:
 - NRC: 2516429
 - Banco: Banco Cuscatlán #001-401-00-053402-6 — Juan Ramon Caballero
 
-CATÁLOGO DE PRECIOS:
-| Producto                      | T2-T10  | T12-T14 | T16-XL   | 2XL+    |
-|-------------------------------|---------|---------|----------|---------|
-| Polo doble piqué              | $9.00   | $10.75  | $12.50   | $14.50  |
-| Polo doble piqué (premium)    | $10.50  | $12.00  | $16.00   | $18.00  |
-| Camiseta deportiva Dryfit     | $6.00   | $6.50   | $7.50    | $8.00   |
-| Pants deportivo               | $7.00   | $8.00   | $9.00    | $11.50  |
-| Hoodie Adidas afelpado        | $16.00  | $18.00  | $20.00   | —       |
-| Chumpa (tela Rodeo Sport)     | —       | —       | $28–$35  | —       |
-| Camisa Oxford / Columbia      | —       | —       | $22–$28  | —       |
-| Mandil Sincatex               | —       | —       | $6.50–$12| —       |
-| Gabacha doble cara            | $7.50   | —       | —        | —       |
-| Gabacha con elástico          | $5.50   | —       | —        | —       |
-| Chaleco Mackartur             | —       | —       | $25.00   | —       |
-| Filipina jefe cocina          | —       | —       | $22.00   | —       |
-| Filipina auxiliar cocina      | —       | —       | $19.00   | —       |
-| Bordado adicional (por pieza) | $3.50   | $3.50   | $3.50    | $3.50   |
-| Calcetas infantiles/juveniles | $1.95   | $1.95   | —        | —       |
-| Pantalón Sincatex / Casimir   | —       | —       | $22–$25  | —       |
+${REGLAS_PRECIO}
 
-REGLAS:
-1. Identifica todos los productos, cantidades y tallas del mensaje del cliente.
-2. Asigna precio unitario según la tabla. Si hay bordados o personalización extra incluidos en la descripción, ajusta el precio o agrega línea de bordado.
-3. Calcula total por línea. Suma todos para obtener subtotal.
-4. Si conIva es true: total = subtotal * 1.13, iva = subtotal * 0.13. Si es false: iva = 0, total = subtotal.
-5. Responde ÚNICAMENTE con JSON válido, sin texto adicional ni bloques de código markdown.
+OTRAS REGLAS:
+1. Identifica todos los productos, cantidades y tallas del mensaje del cliente. Una línea por producto.
+2. "descripcion": la del cliente, con ortografía y mayúsculas corregidas. No cambies telas, mangas ni lo que incluye.
+3. Responde ÚNICAMENTE con JSON válido, sin texto adicional ni bloques de código markdown.
 
 FORMATO JSON DE RESPUESTA:
 {
@@ -226,17 +217,89 @@ FORMATO JSON DE RESPUESTA:
       "descripcion": "Descripción completa del producto",
       "tallas": "Desglose de tallas si aplica, o vacío",
       "cantidad": 25,
-      "precioUnit": 12.50,
-      "total": 312.50
+      "precioMensaje": 12.50,
+      "precioUnit": 12.50
     }
   ],
-  "subtotal": 312.50,
-  "iva": 0,
-  "total": 312.50,
   "formaPago": "50% anticipo — 50% contra entrega",
   "entrega": "30 días",
   "validez": "15 días"
 }`;
+
+// ───────────────────────────────────────────────────────────────────
+//  CATÁLOGO — se lee del CRM (catalogo_secciones + catalogo_productos),
+//  que se llena desde la web con herramientas-web/catalogo-crm.mjs.
+//  Si Supabase falla, usa catalogo-respaldo.json (misma fuente).
+// ───────────────────────────────────────────────────────────────────
+const CATALOGO_RESPALDO = (() => {
+  try { return require('./catalogo-respaldo.json').secciones || []; }
+  catch { return []; }
+})();
+let catalogoCache = { texto: '', hasta: 0 };
+
+function catalogoATexto(secciones) {
+  return secciones.filter(s => s.productos && s.productos.length).map(s =>
+    `## ${s.nombre}${s.descripcion ? ` (${s.descripcion})` : ''}\n` +
+    s.productos.map(p => `- ${p.nombre}: ${p.precio || 'sin precio'}${p.notas ? ` · ${p.notas}` : ''}`).join('\n')
+  ).join('\n\n');
+}
+
+async function obtenerCatalogo() {
+  if (catalogoCache.texto && Date.now() < catalogoCache.hasta) return catalogoCache.texto;
+  const SUPA_URL = process.env.SUPABASE_URL;
+  const SUPA_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_KEY;
+  try {
+    if (!SUPA_URL || !SUPA_KEY) throw new Error('sin credenciales de Supabase');
+    const headers = { apikey: SUPA_KEY, Authorization: `Bearer ${SUPA_KEY}` };
+    const leer = async ruta => {
+      const r = await fetch(`${SUPA_URL}/rest/v1/${ruta}`, { headers, signal: AbortSignal.timeout(5000) });
+      if (!r.ok) throw new Error(`${ruta.split('?')[0]} ${r.status}`);
+      return r.json();
+    };
+    const [secs, prods] = await Promise.all([
+      leer('catalogo_secciones?select=id,nombre,descripcion,orden&order=orden'),
+      leer('catalogo_productos?select=seccion_id,nombre,precio,notas,orden&order=orden'),
+    ]);
+    const texto = catalogoATexto(secs.map(s => ({ ...s, productos: prods.filter(p => p.seccion_id === s.id) })));
+    if (!texto) throw new Error('catálogo vacío');
+    catalogoCache = { texto, hasta: Date.now() + 10 * 60 * 1000 };   // 10 min: un cambio en el CRM se nota pronto
+    return texto;
+  } catch (err) {
+    console.error('[catálogo] uso el respaldo:', err.message);
+    return catalogoCache.texto || catalogoATexto(CATALOGO_RESPALDO);
+  }
+}
+
+const bloqueCatalogo = catalogo => ({
+  type: 'text',
+  text: `CATÁLOGO DE PRECIOS (solo para líneas que NO traen precio en el mensaje):\n\n${catalogo}`,
+  cache_control: { type: 'ephemeral' },
+});
+
+// ───────────────────────────────────────────────────────────────────
+//  PRECIO DEL MENSAJE — candado en código, no solo en el prompt.
+//  Si la IA reporta un precio escrito en el mensaje y ese número de verdad
+//  aparece en el mensaje (como unitario o como total de la línea), se usa
+//  ese y se ignora cualquier ajuste que la IA le haya hecho.
+// ───────────────────────────────────────────────────────────────────
+function montosDelMensaje(texto) {
+  // "$23.00", "23", "$1,196.00" → 23, 23, 1196
+  return (String(texto || '').match(/\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?/g) || [])
+    .map(s => Number(s.replace(/,/g, '')));
+}
+
+function respetarPrecioDelMensaje(item, montos) {
+  const cantidad = Number(item.cantidad) || 0;
+  const pm       = Number(item.precioMensaje);
+  const aparece  = n => montos.some(m => Math.abs(m - n) < 0.005);
+  if (pm > 0 && (aparece(pm) || aparece(Math.round(pm * cantidad * 100) / 100))) {
+    if (Math.abs(pm - Number(item.precioUnit)) >= 0.005) {
+      console.warn(`[precio] la IA cambió $${pm} por $${item.precioUnit} en "${item.descripcion}" — se respeta $${pm}`);
+    }
+    return pm;
+  }
+  return Number(item.precioUnit) || 0;
+}
 
 // ───────────────────────────────────────────────────────────────────
 //  RUTA PRINCIPAL — POST /cotizar
@@ -262,15 +325,13 @@ app.post('/cotizar', async (req, res) => {
       `Fecha de hoy: ${fechaHoy()}`,
     ].join('\n');
 
+    const catalogo = await obtenerCatalogo();
     const response = await anthropic.messages.create({
       model: 'claude-haiku-4-5-20251001',
       max_tokens: 8000,   // listas largas de prendas cortaban el JSON a la mitad con 1500
       system: [
-        {
-          type: 'text',
-          text: SYSTEM_PROMPT,
-          cache_control: { type: 'ephemeral' },  // cachea el prompt → menos costo
-        }
+        { type: 'text', text: SYSTEM_PROMPT },
+        bloqueCatalogo(catalogo),   // cache_control aquí cachea prompt + catálogo → menos costo
       ],
       messages: [{ role: 'user', content: userPrompt }],
     });
@@ -293,11 +354,12 @@ app.post('/cotizar', async (req, res) => {
     datos.numero = nextQuoteNumber();
     datos.fecha  = fechaHoy();
 
-    // Total por línea siempre calculado aquí — Claude a veces lo omite
-    datos.items = datos.items.map(item => ({
-      ...item,
-      total: Number(item.cantidad) * Number(item.precioUnit),
-    }));
+    // Precio del mensaje primero (candado en código) y total por línea calculado aquí
+    const montos = montosDelMensaje(mensaje);
+    datos.items = (datos.items || []).map(({ precioMensaje, ...item }) => {
+      const precioUnit = respetarPrecioDelMensaje({ ...item, precioMensaje }, montos);
+      return { ...item, precioUnit, total: (Number(item.cantidad) || 0) * precioUnit };
+    });
     datos.subtotal  = datos.items.reduce((s, i) => s + i.total, 0);
     datos.iva       = conIva ? datos.subtotal * 0.13 : 0;
     datos.total     = datos.subtotal + datos.iva;
@@ -448,14 +510,16 @@ REGLAS:
 1. Un objeto por cada bien distinto. Si hay tallas o variantes que comparten precio, agrúpalas en una sola línea y detállalas en la descripción.
 2. "bien" = nombre corto del producto (ej: "Polo tipo piqué"). "descripcion" = detalle completo (color, tela, tallas, bordado, etc.).
 3. "um" = unidad de medida, normalmente "Unidad". Para pares de calcetas usa "Par".
-4. "precioBase" = precio unitario SIN IVA (número). NO agregues IVA, el sistema lo calcula.
+4. "precioBase" = precio unitario SIN IVA (número), según las REGLAS DE PRECIO de abajo. NO agregues IVA, el sistema lo calcula.
 5. "cantidad" = número entero.
 6. Responde ÚNICAMENTE con JSON válido, sin texto adicional ni markdown.
+
+${REGLAS_PRECIO}
 
 FORMATO:
 {
   "items": [
-    { "item": 1, "cantidad": 25, "um": "Unidad", "bien": "Polo tipo piqué", "descripcion": "Polo azul marino con logo bordado, tallas S/M/L", "precioBase": 12.50 }
+    { "item": 1, "cantidad": 25, "um": "Unidad", "bien": "Polo tipo piqué", "descripcion": "Polo azul marino con logo bordado, tallas S/M/L", "precioMensaje": null, "precioBase": 13.00 }
   ]
 }`;
 
@@ -465,10 +529,11 @@ app.post('/gobierno/borrador', async (req, res) => {
   if (!mensaje) return res.status(400).json({ error: 'Falta el mensaje del cliente.' });
 
   try {
+    const catalogo = await obtenerCatalogo();
     const response = await anthropic.messages.create({
       model: 'claude-haiku-4-5-20251001',
       max_tokens: 8000,   // igual que /cotizar: 1500 truncaba los requerimientos largos
-      system: [{ type: 'text', text: SYSTEM_PROMPT_GOB, cache_control: { type: 'ephemeral' } }],
+      system: [{ type: 'text', text: SYSTEM_PROMPT_GOB }, bloqueCatalogo(catalogo)],
       messages: [{ role: 'user', content: `Requerimiento del cliente:\n${mensaje}` }],
     });
 
@@ -485,13 +550,14 @@ app.post('/gobierno/borrador', async (req, res) => {
       datos = JSON.parse(match[0]);
     }
 
+    const montos = montosDelMensaje(mensaje);
     const items = Array.isArray(datos.items) ? datos.items.map((it, i) => ({
       item:        Number(it.item) || (i + 1),
       cantidad:    Number(it.cantidad) || 0,
       um:          it.um || 'Unidad',
       bien:        it.bien || '',
       descripcion: it.descripcion || '',
-      precioBase:  Number(it.precioBase) || 0,
+      precioBase:  respetarPrecioDelMensaje({ ...it, precioUnit: it.precioBase }, montos),
     })) : [];
 
     res.json({ items });

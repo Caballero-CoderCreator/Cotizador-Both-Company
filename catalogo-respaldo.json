@@ -1,0 +1,583 @@
+{
+  "generado": "2026-11-16T22:34:46.936Z",
+  "fuente": "Both Company Web/script.js",
+  "secciones": [
+    {
+      "nombre": "Camisas y polos",
+      "icono": "👔",
+      "orden": 1,
+      "descripcion": "Precio por pieza sin IVA, con 1 logo incluido (pecho, frente o logo del artículo). Escalones 1-11 / 12-99 / 100+ piezas. Pedido mínimo 6 piezas.",
+      "productos": [
+        {
+          "nombre": "Polo piqué",
+          "precio": "1-11: $16 | 12-99: $14 | 100+: $13",
+          "notas": "Doble piqué de algodón 240 g, cuello y puños tejidos. Incluye 1 logo bordado o estampado. · Premium o color especial +$3.50 · Sin costo: cuello y puños en contraste, corte dama · Tallas 2XL en adelante +$2",
+          "tipo": "bordado1",
+          "orden": 1
+        },
+        {
+          "nombre": "Polo Dryfit, manga corta",
+          "precio": "1-11: $12 | 12-99: $10 | 100+: $9",
+          "notas": "Tela deportiva que no guarda calor, ideal para campo y eventos. Incluye 1 logo bordado o estampado. · Con cinta reflectiva +$4 · Sin costo: corte dama · Tallas 2XL en adelante +$2",
+          "tipo": "bordado1",
+          "orden": 2
+        },
+        {
+          "nombre": "Polo Dryfit, manga larga",
+          "precio": "1-11: $13.50 | 12-99: $11.50 | 100+: $10.50",
+          "notas": "Tela deportiva que no guarda calor, ideal para campo y eventos. Incluye 1 logo bordado o estampado. · Con cinta reflectiva +$4 · Sin costo: corte dama · Tallas 2XL en adelante +$2",
+          "tipo": "bordado1",
+          "orden": 3
+        },
+        {
+          "nombre": "Camisa Columbia microfibra, manga corta",
+          "precio": "1-11: $25 | 12-99: $23 | 100+: $22",
+          "notas": "Microfibra 100 % poliéster, dos bolsas con fuelle y solapa, espalda ventilada. Incluye 1 logo bordado. · Sin costo: con cinta reflectiva, corte dama · Tallas 2XL en adelante +$2",
+          "tipo": "bordado1",
+          "orden": 4
+        },
+        {
+          "nombre": "Camisa Columbia tela importada antifluidos, manga corta",
+          "precio": "1-11: $31.50 | 12-99: $29.50 | 100+: $28.50",
+          "notas": "Sin costo: con cinta reflectiva, corte dama · Tallas 2XL en adelante +$2",
+          "tipo": "especial",
+          "orden": 5
+        },
+        {
+          "nombre": "Camisa Columbia microfibra, manga larga",
+          "precio": "1-11: $27 | 12-99: $25 | 100+: $24",
+          "notas": "Microfibra 100 % poliéster, dos bolsas con fuelle y solapa, espalda ventilada. Incluye 1 logo bordado. · Sin costo: con cinta reflectiva, corte dama · Tallas 2XL en adelante +$2",
+          "tipo": "bordado1",
+          "orden": 6
+        },
+        {
+          "nombre": "Camisa Columbia tela importada antifluidos, manga larga",
+          "precio": "1-11: $31.50 | 12-99: $29.50 | 100+: $28.50",
+          "notas": "Sin costo: con cinta reflectiva, corte dama · Tallas 2XL en adelante +$2",
+          "tipo": "especial",
+          "orden": 7
+        },
+        {
+          "nombre": "Camisa Oxford, manga corta",
+          "precio": "1-11: $18.85 | 12-99: $17 | 100+: $15.85",
+          "notas": "Camisa de vestir en tela Oxford, para oficina y atención al cliente. · Estilo racing bicolor +$1.05 · Sin costo: corte dama · Tallas 2XL en adelante +$2",
+          "tipo": "bordado1",
+          "orden": 8
+        },
+        {
+          "nombre": "Camisa Oxford, manga larga",
+          "precio": "1-11: $20.85 | 12-99: $19 | 100+: $17.85",
+          "notas": "Camisa de vestir en tela Oxford, para oficina y atención al cliente. · Estilo racing bicolor +$1.05 · Sin costo: corte dama · Tallas 2XL en adelante +$2",
+          "tipo": "bordado1",
+          "orden": 9
+        },
+        {
+          "nombre": "Camisa industrial, manga corta",
+          "precio": "$28",
+          "notas": "Tela Mackartur, cinta reflectiva gris y botones ocultos. Incluye 1 logo bordado. · Sin costo: corte dama · Tallas 2XL en adelante +$2",
+          "tipo": "bordado1",
+          "orden": 10
+        },
+        {
+          "nombre": "Camisa industrial, manga larga",
+          "precio": "$30",
+          "notas": "Tela Mackartur, cinta reflectiva gris y botones ocultos. Incluye 1 logo bordado. · Sin costo: corte dama · Tallas 2XL en adelante +$2",
+          "tipo": "bordado1",
+          "orden": 11
+        },
+        {
+          "nombre": "Blusa de maternidad, manga corta",
+          "precio": "1-11: $25 | 12-99: $18.50 | 100+: $18.50",
+          "notas": "Uniforme de oficina con corte amplio para el embarazo. Incluye 1 logo bordado. · Tallas 2XL en adelante +$2",
+          "tipo": "bordado1",
+          "orden": 12
+        },
+        {
+          "nombre": "Blusa de maternidad, manga 3/4",
+          "precio": "1-11: $27 | 12-99: $20.50 | 100+: $20.50",
+          "notas": "Uniforme de oficina con corte amplio para el embarazo. Incluye 1 logo bordado. · Tallas 2XL en adelante +$2",
+          "tipo": "bordado1",
+          "orden": 13
+        },
+        {
+          "nombre": "Blusa de maternidad, manga larga",
+          "precio": "1-11: $27 | 12-99: $20.50 | 100+: $20.50",
+          "notas": "Uniforme de oficina con corte amplio para el embarazo. Incluye 1 logo bordado. · Tallas 2XL en adelante +$2",
+          "tipo": "bordado1",
+          "orden": 14
+        }
+      ]
+    },
+    {
+      "nombre": "Camisetas",
+      "icono": "👕",
+      "orden": 2,
+      "descripcion": "Precio por pieza sin IVA, con 1 logo incluido (pecho, frente o logo del artículo). Escalones 1-11 / 12-99 / 100+ piezas. Pedido mínimo 6 piezas.",
+      "productos": [
+        {
+          "nombre": "Camiseta algodón, manga corta",
+          "precio": "1-11: $8 | 12-99: $6 | 100+: $5.50",
+          "notas": "Algodón 190 a 200 g, cuello redondo o en V. Incluye 1 logo estampado. · Sin costo: cuello en V · Tallas 2XL en adelante +$2",
+          "tipo": "bordado1",
+          "orden": 1
+        },
+        {
+          "nombre": "Camiseta algodón con cinta reflectiva, manga corta",
+          "precio": "1-11: $12 | 12-99: $10 | 100+: $8.85",
+          "notas": "Sin costo: cuello en V · Tallas 2XL en adelante +$2",
+          "tipo": "reflectivo",
+          "orden": 2
+        },
+        {
+          "nombre": "Camiseta algodón, manga larga",
+          "precio": "1-11: $10 | 12-99: $8 | 100+: $7.50",
+          "notas": "Algodón 190 a 200 g, cuello redondo o en V. Incluye 1 logo estampado. · Sin costo: cuello en V · Tallas 2XL en adelante +$2",
+          "tipo": "bordado1",
+          "orden": 3
+        },
+        {
+          "nombre": "Camiseta algodón con cinta reflectiva, manga larga",
+          "precio": "1-11: $13 | 12-99: $10 | 100+: $9.50",
+          "notas": "Sin costo: cuello en V · Tallas 2XL en adelante +$2",
+          "tipo": "reflectivo",
+          "orden": 4
+        },
+        {
+          "nombre": "Camiseta Dryfit, manga corta",
+          "precio": "1-11: $8 | 12-99: $6.50 | 100+: $6",
+          "notas": "Deportiva, liviana y de secado rápido. Incluye 1 logo estampado o bordado. · Con cinta reflectiva +$4 · Tallas 2XL en adelante +$2",
+          "tipo": "bordado1",
+          "orden": 5
+        },
+        {
+          "nombre": "Camiseta Dryfit, manga larga",
+          "precio": "1-11: $10 | 12-99: $8.50 | 100+: $8",
+          "notas": "Deportiva, liviana y de secado rápido. Incluye 1 logo estampado o bordado. · Con cinta reflectiva +$4 · Tallas 2XL en adelante +$2",
+          "tipo": "bordado1",
+          "orden": 6
+        },
+        {
+          "nombre": "Uniforme deportivo",
+          "precio": "1-11: $20 | 12-99: $17.70 | 100+: $17.70",
+          "notas": "Full sublimado con tu diseño: incluye camiseta y calzoneta Dryfit.",
+          "tipo": "bordado1",
+          "orden": 7
+        }
+      ]
+    },
+    {
+      "nombre": "Abrigo",
+      "icono": "🧥",
+      "orden": 3,
+      "descripcion": "Precio por pieza sin IVA, con 1 logo incluido (pecho, frente o logo del artículo). Escalones 1-11 / 12-99 / 100+ piezas. Pedido mínimo 6 piezas.",
+      "productos": [
+        {
+          "nombre": "Chumpa",
+          "precio": "1-11: $35 | 12-99: $33 | 100+: $30",
+          "notas": "Con forro, zipper, bolsas de ojal y puños con broche. Incluye 1 logo bordado. · 100 % impermeable +$5 · Softshell +$2 · Sin costo: con cinta reflectiva · Tallas 2XL en adelante +$2",
+          "tipo": "bordado1",
+          "orden": 1
+        },
+        {
+          "nombre": "Chaleco de trabajo con reflectivo",
+          "precio": "$28.50",
+          "notas": "Para trabajo de campo y brigadas. · Tallas 2XL en adelante +$2",
+          "tipo": "bordado1",
+          "orden": 2
+        },
+        {
+          "nombre": "Chaleco brigadista",
+          "precio": "$15",
+          "notas": "Tallas 2XL en adelante +$2",
+          "tipo": "especial",
+          "orden": 3
+        },
+        {
+          "nombre": "Sudadera con capucha",
+          "precio": "1-11: $22 | 12-99: $20 | 100+: $20",
+          "notas": "Algodón y poliéster 280 g, bolsa canguro y cordones. Incluye 1 logo bordado. · Sin costo: corte dama · Tallas 2XL en adelante +$2",
+          "tipo": "bordado1",
+          "orden": 4
+        },
+        {
+          "nombre": "Overol de trabajo",
+          "precio": "$60",
+          "notas": "Una pieza, manga larga, zipper oculto y bolsas al pecho. Incluye 1 logo bordado. · Sin costo: Sincatex, con cinta reflectiva · Tallas 2XL en adelante +$2",
+          "tipo": "bordado1",
+          "orden": 5
+        }
+      ]
+    },
+    {
+      "nombre": "Cocina",
+      "icono": "🍳",
+      "orden": 4,
+      "descripcion": "Precio por pieza sin IVA, con 1 logo incluido (pecho, frente o logo del artículo). Escalones 1-11 / 12-99 / 100+ piezas. Pedido mínimo 6 piezas.",
+      "productos": [
+        {
+          "nombre": "Filipina de chef, manga corta",
+          "precio": "1-11: $25 | 12-99: $25 | 100+: $23",
+          "notas": "Cruzada, en Sincatex, con vivos en contraste. Incluye 1 logo bordado. · Sin costo: sin vivos · Tallas 2XL en adelante +$2",
+          "tipo": "bordado1",
+          "orden": 1
+        },
+        {
+          "nombre": "Filipina de chef, manga larga",
+          "precio": "1-11: $28 | 12-99: $26 | 100+: $25",
+          "notas": "Cruzada, en Sincatex, con vivos en contraste. Incluye 1 logo bordado. · Sin costo: sin vivos · Tallas 2XL en adelante +$2",
+          "tipo": "bordado1",
+          "orden": 2
+        },
+        {
+          "nombre": "Mandil",
+          "precio": "1-11: $10 | 12-99: $8.85 | 100+: $7.50",
+          "notas": "Sincatex, con bolsas al frente y cintas ajustables. Incluye 1 logo bordado o estampado. · Con solapa y cuello +$2.85",
+          "tipo": "bordado1",
+          "orden": 3
+        },
+        {
+          "nombre": "Mandil de lona premium",
+          "precio": "$17.75",
+          "notas": "Lona de algodón 340 g, correas tipo cuero con hebilla y remaches.",
+          "tipo": "bordado1",
+          "orden": 4
+        }
+      ]
+    },
+    {
+      "nombre": "Salud y servicio",
+      "icono": "🩺",
+      "orden": 5,
+      "descripcion": "Precio por pieza sin IVA, con 1 logo incluido (pecho, frente o logo del artículo). Escalones 1-11 / 12-99 / 100+ piezas. Pedido mínimo 6 piezas.",
+      "productos": [
+        {
+          "nombre": "Uniforme médico conjunto",
+          "precio": "1-11: $37 | 12-99: $37 | 100+: $36",
+          "notas": "Scrub en tela antifluidos: filipina cuello V y pantalón. · Tallas 2XL en adelante +$2",
+          "tipo": "bordado1",
+          "orden": 1
+        },
+        {
+          "nombre": "Uniforme médico solo filipina",
+          "precio": "$20",
+          "notas": "Tallas 2XL en adelante +$2",
+          "tipo": "especial",
+          "orden": 2
+        },
+        {
+          "nombre": "Gabacha médica",
+          "precio": "$28",
+          "notas": "Bata larga blanca en Sincatex, para clínicas y laboratorios. · Tallas 2XL en adelante +$2",
+          "tipo": "bordado1",
+          "orden": 3
+        },
+        {
+          "nombre": "Gabacha de trabajo, manga corta",
+          "precio": "1-11: $23 | 12-99: $20 | 100+: $18",
+          "notas": "Tipo mecánico, con botones y cuatro bolsas. · Tallas 2XL en adelante +$2",
+          "tipo": "bordado1",
+          "orden": 4
+        },
+        {
+          "nombre": "Gabacha de trabajo, manga larga",
+          "precio": "1-11: $25 | 12-99: $22 | 100+: $20",
+          "notas": "Tipo mecánico, con botones y cuatro bolsas. · Tallas 2XL en adelante +$2",
+          "tipo": "bordado1",
+          "orden": 5
+        },
+        {
+          "nombre": "Bata de servicio",
+          "precio": "$17",
+          "notas": "Para limpieza y servicios generales, con botones y bolsas. · Tallas 2XL en adelante +$2",
+          "tipo": "bordado1",
+          "orden": 6
+        }
+      ]
+    },
+    {
+      "nombre": "Pantalones",
+      "icono": "👖",
+      "orden": 6,
+      "descripcion": "Precio por pieza sin IVA, con 1 logo incluido (pecho, frente o logo del artículo). Escalones 1-11 / 12-99 / 100+ piezas. Pedido mínimo 6 piezas.",
+      "productos": [
+        {
+          "nombre": "Pantalón tipo comando",
+          "precio": "$27",
+          "notas": "Tela Mackartur, bolsas laterales con solapa. · Con cinta reflectiva +$3 · Tallas 2XL en adelante +$2",
+          "tipo": "bordado1",
+          "orden": 1
+        },
+        {
+          "nombre": "Pantalón de vestir gabardina",
+          "precio": "1-11: $27 | 12-99: $25 | 100+: $25",
+          "notas": "Corte recto, mismo precio para dama o caballero. · Sin costo: corte dama · Tallas 2XL en adelante +$2",
+          "tipo": "bordado1",
+          "orden": 2
+        },
+        {
+          "nombre": "Pantalón de vestir Sincatex",
+          "precio": "$17",
+          "notas": "Sin costo: corte dama · Tallas 2XL en adelante +$2",
+          "tipo": "especial",
+          "orden": 3
+        },
+        {
+          "nombre": "Jeans",
+          "precio": "$20",
+          "notas": "Lona 14.5 oz, para trabajo. · Con cinta reflectiva +$5 · Sin costo: corte dama · Tallas 2XL en adelante +$2",
+          "tipo": "bordado1",
+          "orden": 4
+        },
+        {
+          "nombre": "Pants de servicio",
+          "precio": "1-11: $18 | 12-99: $18 | 100+: $16",
+          "notas": "Elástico con cordón, para salud, cocina y limpieza. · Sin costo: Sincatex · Tallas 2XL en adelante +$2",
+          "tipo": "bordado1",
+          "orden": 5
+        },
+        {
+          "nombre": "Pants deportivo",
+          "precio": "1-11: $17.50 | 12-99: $12 | 100+: $10",
+          "notas": "Poliéster, con franjas laterales y puño en el tobillo. · Tallas 2XL en adelante +$2",
+          "tipo": "bordado1",
+          "orden": 6
+        },
+        {
+          "nombre": "Short",
+          "precio": "$17",
+          "notas": "Gabardina o drill, a la rodilla. · Tallas 2XL en adelante +$2",
+          "tipo": "bordado1",
+          "orden": 7
+        },
+        {
+          "nombre": "Falda",
+          "precio": "$18.50",
+          "notas": "Sincatex, corte recto a la rodilla. · Tallas 2XL en adelante +$2",
+          "tipo": "bordado1",
+          "orden": 8
+        }
+      ]
+    },
+    {
+      "nombre": "Gorras",
+      "icono": "🧢",
+      "orden": 7,
+      "descripcion": "Precio por pieza sin IVA, con 1 logo incluido (pecho, frente o logo del artículo). Escalones 1-11 / 12-99 / 100+ piezas. Pedido mínimo 6 piezas.",
+      "productos": [
+        {
+          "nombre": "Gorra",
+          "precio": "$6",
+          "notas": "Seis paneles, hebilla metálica atrás. Incluye 1 logo bordado o estampado. · Dryfit importada +$1.08",
+          "tipo": "bordado1",
+          "orden": 1
+        }
+      ]
+    },
+    {
+      "nombre": "Promocionales",
+      "icono": "🎁",
+      "orden": 8,
+      "descripcion": "Logo incluido. Pedido mínimo 6 piezas. Sin IVA.",
+      "productos": [
+        {
+          "nombre": "Bolsa de manta",
+          "precio": "1-11: $3.25 | 12-99: $3.25 | 100+: $2.75",
+          "notas": "Tote de manta 37 x 41 cm con asas largas. Incluye tu logo estampado.",
+          "tipo": "bordado1",
+          "orden": 1
+        },
+        {
+          "nombre": "Bolsa ecológica",
+          "precio": "1-99: $2.50 | 100-299: $2.50 | 300+: $1.15",
+          "notas": "Polipropileno no tejido, 35 x 35 cm con fuelle. Incluye tu logo estampado. · Escalones: 1-99, 100-299, 300+",
+          "tipo": "bordado1",
+          "orden": 2
+        },
+        {
+          "nombre": "Toalla de mano",
+          "precio": "$7",
+          "notas": "Algodón, con tu logo bordado o estampado.",
+          "tipo": "bordado1",
+          "orden": 3
+        },
+        {
+          "nombre": "Toalla de baño",
+          "precio": "$10",
+          "notas": "",
+          "tipo": "especial",
+          "orden": 4
+        },
+        {
+          "nombre": "Lapicero metálico",
+          "precio": "$2.50",
+          "notas": "Aluminio, retráctil, tinta azul. Incluye tu logo en DTF UV.",
+          "tipo": "bordado1",
+          "orden": 5
+        },
+        {
+          "nombre": "Libreta",
+          "precio": "$7",
+          "notas": "Polipiel suave al tacto, 100 hojas, elástico y marcapáginas.",
+          "tipo": "bordado1",
+          "orden": 6
+        },
+        {
+          "nombre": "Termo",
+          "precio": "$10",
+          "notas": "Acero inoxidable, mantiene frío o caliente. Incluye tu logo estampado.",
+          "tipo": "bordado1",
+          "orden": 7
+        },
+        {
+          "nombre": "Termo vaso térmico",
+          "precio": "$8.85",
+          "notas": "",
+          "tipo": "especial",
+          "orden": 8
+        },
+        {
+          "nombre": "Taza con base de bambú",
+          "precio": "$10.62",
+          "notas": "Cerámica con base de bambú o blanca sublimada. Incluye tu logo en DTF UV.",
+          "tipo": "bordado1",
+          "orden": 9
+        },
+        {
+          "nombre": "Taza blanca sublimada",
+          "precio": "$3",
+          "notas": "",
+          "tipo": "especial",
+          "orden": 10
+        },
+        {
+          "nombre": "Pachón deportivo",
+          "precio": "1-11: $5 | 12-99: $3.50 | 100+: $3.50",
+          "notas": "Plástico, 850 ml, tapa de rosca. Incluye tu logo en DTF UV.",
+          "tipo": "bordado1",
+          "orden": 11
+        },
+        {
+          "nombre": "Paraguas",
+          "precio": "$9.50",
+          "notas": "Plegable, 8 paneles, con funda.",
+          "tipo": "bordado1",
+          "orden": 12
+        }
+      ]
+    },
+    {
+      "nombre": "Logos extra y servicios",
+      "icono": "🪡",
+      "orden": 9,
+      "descripcion": "Se suman al precio de la prenda, que ya trae el primer logo.",
+      "productos": [
+        {
+          "nombre": "Bordado extra: nombre",
+          "precio": "$2",
+          "notas": "Por pieza",
+          "tipo": "custom",
+          "orden": 1
+        },
+        {
+          "nombre": "Bordado extra: cada manga",
+          "precio": "$2",
+          "notas": "Por pieza y por manga",
+          "tipo": "custom",
+          "orden": 2
+        },
+        {
+          "nombre": "Bordado extra: espalda (o atrás de la gorra)",
+          "precio": "Según puntadas",
+          "notas": "Se cotiza aparte según el tamaño del diseño",
+          "tipo": "custom",
+          "orden": 3
+        },
+        {
+          "nombre": "Estampado DTF extra: nombre o cada manga",
+          "precio": "$1",
+          "notas": "Por pieza",
+          "tipo": "custom",
+          "orden": 4
+        },
+        {
+          "nombre": "Estampado DTF extra: espalda",
+          "precio": "$3",
+          "notas": "Diseño grande, por pieza",
+          "tipo": "custom",
+          "orden": 5
+        },
+        {
+          "nombre": "Bordado en prenda del cliente",
+          "precio": "$3 a $8",
+          "notas": "Por logo, según el tamaño. Sin mínimo.",
+          "tipo": "custom",
+          "orden": 6
+        },
+        {
+          "nombre": "Prenda sin logo",
+          "precio": "-$3",
+          "notas": "Se resta al precio de la prenda, que trae 1 logo incluido",
+          "tipo": "custom",
+          "orden": 7
+        },
+        {
+          "nombre": "Tallas 2XL en adelante",
+          "precio": "+$2",
+          "notas": "Por pieza, solo en ropa (no gorras, mandiles ni promocionales)",
+          "tipo": "custom",
+          "orden": 8
+        }
+      ]
+    },
+    {
+      "nombre": "Otros (no están en la web)",
+      "icono": "📦",
+      "orden": 10,
+      "descripcion": "Precios viejos del CRM, sin confirmar con el dueño. Revisar antes de cotizar.",
+      "productos": [
+        {
+          "nombre": "Camiseta niño algodón, talla 4 a 8",
+          "precio": "$5 – $7",
+          "notas": "Con o sin estampado",
+          "tipo": "custom",
+          "orden": 1
+        },
+        {
+          "nombre": "Pants deportivo niños",
+          "precio": "$7 – $9",
+          "notas": "Estampado",
+          "tipo": "custom",
+          "orden": 2
+        },
+        {
+          "nombre": "Paquete promo (chumpa + polo + camiseta)",
+          "precio": "$80",
+          "notas": "Precio del paquete completo",
+          "tipo": "especial",
+          "orden": 3
+        },
+        {
+          "nombre": "Listón impreso",
+          "precio": "$15 – $35",
+          "notas": "Según longitud y diseño",
+          "tipo": "custom",
+          "orden": 4
+        },
+        {
+          "nombre": "Agendas",
+          "precio": "$6 – $8",
+          "notas": "Logo estampado",
+          "tipo": "custom",
+          "orden": 5
+        },
+        {
+          "nombre": "Porta vasos",
+          "precio": "$2.26",
+          "notas": "",
+          "tipo": "custom",
+          "orden": 6
+        }
+      ]
+    }
+  ]
+}
