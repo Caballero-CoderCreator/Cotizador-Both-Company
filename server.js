@@ -389,6 +389,10 @@ app.post('/cotizar', async (req, res) => {
 //  RUTA EDICIÓN — POST /actualizar (no incrementa contador)
 // ───────────────────────────────────────────────────────────────────
 app.post('/actualizar', async (req, res) => {
+  // Cambia una cotización existente: solo desde el CRM con sesión iniciada
+  if (!(await esUsuarioCRM(req))) {
+    return res.status(401).json({ error: 'Inicia sesión en el CRM para editar cotizaciones.' });
+  }
   const { numero, cliente, contacto, items, formaPago, entrega, validez, conIva, conBanco, conFirma } = req.body;
 
   if (!numero || !cliente || !Array.isArray(items) || !formaPago) {
@@ -1196,11 +1200,126 @@ async function guardarEnCRM(datos, pdfBuffer, opciones = {}) {
 }
 
 // ───────────────────────────────────────────────────────────────────
-(async () => {
-  await inicializarContador();
-  await inicializarContadorGob();
-  app.listen(PORT, () => {
-    console.log(`✅ Both Company Cotizador corriendo en puerto ${PORT} (com: ${quoteCounter} · gob: ${quoteCounterGob})`);
+//  PDF DE UNA COTIZACIÓN YA GUARDADA (bucket privado "cotizaciones-pdf")
+//  Rehace el PDF con el mismo número y la fecha original. No cambia datos ni total:
+//  solo sube el archivo y guarda pdf_url. Lo usan el CRM ("Generar PDF") y rehacer-pdfs.js.
+// ───────────────────────────────────────────────────────────────────
+const BUCKET_PDF = 'cotizaciones-pdf';
+
+function fechaDe(iso) {
+  return new Date(iso).toLocaleDateString('es-SV', {
+    day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'America/El_Salvador',
   });
-})();
+}
+
+async function rehacerPdfCotizacion(numero) {
+  const SUPA_URL = process.env.SUPABASE_URL;
+  const SUPA_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_KEY;
+  if (!SUPA_URL || !SUPA_KEY) throw new Error('Faltan SUPABASE_URL o SUPABASE_SERVICE_KEY.');
+  const h = { apikey: SUPA_KEY, Authorization: `Bearer ${SUPA_KEY}` };
+
+  const r = await fetch(`${SUPA_URL}/rest/v1/cotizaciones?numero=eq.${encodeURIComponent(numero)}&select=id,numero,total,notas,datos,created_at`, { headers: h });
+  if (!r.ok) throw new Error('No se pudo leer la cotización: ' + await r.text());
+  const [cot] = await r.json();
+  if (!cot) throw new Error(`${numero} no existe.`);
+  const d = cot.datos || {};
+  if (!Array.isArray(d.items) || !d.items.length) throw new Error(`${numero} no tiene prendas guardadas; no se puede armar su PDF.`);
+  const fecha = fechaDe(cot.created_at);
+
+  let html, margin;
+  if (d.tipo === 'gobierno' || /^COT-GOB/i.test(numero)) {
+    const atencion = d.atencion || ((cot.notas || '').match(/Atn\.\s*(.+)$/) || [])[1] || '';
+    html = generarHtmlCotizacionGobierno({
+      numero, fecha,
+      institucion:  d.institucion || '',
+      atencion:     atencion.trim(),
+      tipoPersona:  d.tipoPersona === 'jurídica' ? 'jurídica' : 'natural',
+      oferente:     OFERENTE,
+      items:        d.items,
+      total:        Number(d.total ?? cot.total) || 0,
+      validez:      d.validez || '',
+      formaPago:    d.formaPago || '',
+      formaEntrega: d.formaEntrega || '',
+      lugarEntrega: d.lugarEntrega || '',
+      garantia:     d.garantia || '',
+      declaracion:  d.declaracion || DECLARACION_DEFAULT,
+    }, LOGO_B64);
+    margin = { top: '15mm', right: '16mm', bottom: '15mm', left: '16mm' };
+  } else {
+    const items = d.items.map(i => ({ ...i, total: i.total ?? (Number(i.cantidad) || 0) * (Number(i.precioUnit) || 0) }));
+    const subtotal = Number(d.subtotal ?? items.reduce((s, i) => s + (Number(i.total) || 0), 0));
+    const iva = Number(d.iva ?? (d.conIva ? subtotal * 0.13 : 0));
+    html = generarHtmlCotizacion({
+      numero, fecha,
+      cliente:   d.cliente || '',
+      contacto:  d.contacto || '',
+      items, subtotal, iva, total: subtotal + iva,
+      formaPago: d.formaPago || '',
+      entrega:   d.entrega || '',
+      validez:   d.validez || '15 días',
+    }, !!d.conBanco, !!d.conFirma, LOGO_B64);
+    margin = { top: '15mm', right: '20mm', bottom: '15mm', left: '20mm' };
+  }
+
+  const pdf = await htmlToPdf(html, margin);
+  const up = await fetch(`${SUPA_URL}/storage/v1/object/${BUCKET_PDF}/${encodeURIComponent(numero)}.pdf`, {
+    method: 'POST',
+    headers: { ...h, 'Content-Type': 'application/pdf', 'x-upsert': 'true' },
+    body: pdf,
+  });
+  if (!up.ok) throw new Error('No se pudo subir el PDF: ' + await up.text());
+
+  const pdfUrl = `${SUPA_URL}/storage/v1/object/public/${BUCKET_PDF}/${numero}.pdf`;
+  const pr = await fetch(`${SUPA_URL}/rest/v1/cotizaciones?id=eq.${cot.id}`, {
+    method: 'PATCH',
+    headers: { ...h, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+    body: JSON.stringify({ pdf_url: pdfUrl }),
+  });
+  if (!pr.ok) throw new Error('PDF subido, pero no se pudo guardar el enlace: ' + await pr.text());
+  return { numero, pdfUrl, bytes: pdf.length };
+}
+
+// Solo usuarios con sesión del CRM (token de Supabase Auth) pueden pedir un PDF
+async function esUsuarioCRM(req) {
+  const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+  if (!token) return false;
+  try {
+    const SUPA_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_KEY;
+    const r = await fetch(`${process.env.SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SUPA_KEY, Authorization: `Bearer ${token}` } });
+    return r.ok;
+  } catch (err) {
+    console.error('[auth CRM]', err.message);
+    return false;
+  }
+}
+
+app.post('/pdf/rehacer', async (req, res) => {
+  try {
+    if (!(await esUsuarioCRM(req))) return res.status(401).json({ error: 'Inicia sesión en el CRM para generar el PDF.' });
+    const numero = String(req.body?.numero || '').trim();
+    if (!numero) return res.status(400).json({ error: 'Falta el número de cotización.' });
+    res.json(await rehacerPdfCotizacion(numero));
+  } catch (err) {
+    console.error('[/pdf/rehacer]', err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ───────────────────────────────────────────────────────────────────
+// Al ejecutar "node server.js" arranca el servidor; al usarlo con require() (rehacer-pdfs.js) no.
+if (require.main === module) {
+  (async () => {
+    await inicializarContador();
+    await inicializarContadorGob();
+    app.listen(PORT, () => {
+      console.log(`✅ Both Company Cotizador corriendo en puerto ${PORT} (com: ${quoteCounter} · gob: ${quoteCounterGob})`);
+    });
+  })();
+}
+
+async function cerrarNavegador() {
+  if (browserPromise) await (await browserPromise).close().catch(() => {});
+}
+
+module.exports = { rehacerPdfCotizacion, cerrarNavegador };
 
