@@ -305,7 +305,7 @@ function respetarPrecioDelMensaje(item, montos) {
 //  RUTA PRINCIPAL — POST /cotizar
 // ───────────────────────────────────────────────────────────────────
 app.post('/cotizar', async (req, res) => {
-  const { cliente, contacto, mensaje, formaPago, entrega, conIva, conBanco, validez15, conFirma } = req.body;
+  const { cliente, contacto, mensaje, formaPago, entrega, conIva, conBanco, validez15, conFirma, origenWeb } = req.body;
 
   if (!cliente || !mensaje) {
     return res.status(400).json({ error: 'Faltan campos obligatorios.' });
@@ -377,7 +377,7 @@ app.post('/cotizar', async (req, res) => {
     });
 
     // Sync to CRM in background — does not affect mobile/standalone use
-    guardarEnCRM(datos, pdfBuffer, { conIva, conBanco, conFirma, formaPagoKey: formaPago }).catch(err => console.error('[CRM sync]', err.message));
+    guardarEnCRM(datos, pdfBuffer, { conIva, conBanco, conFirma, formaPagoKey: formaPago, origenWeb: !!origenWeb }).catch(err => console.error('[CRM sync]', err.message));
 
   } catch (err) {
     console.error('Error al generar cotización:', err.message);
@@ -807,9 +807,9 @@ function generarPreviewHtml(d) {
     </tr>` : '';
 
   return `
-    <div style="background:#ffffff;border-radius:10px;padding:20px 22px;color:#423E37;font-family:'Plus Jakarta Sans',sans-serif">
-      <div style="border-left:3px solid #C4923A;padding-left:12px;margin-bottom:14px">
-        <h3 style="font-family:'Fraunces',Georgia,serif;font-weight:600;font-size:18px;color:#14130F;margin:0">${d.cliente}</h3>
+    <div style="background:#ffffff;border-radius:10px;padding:20px 22px;color:#423E37;font-family:'Hanken Grotesk',sans-serif">
+      <div style="border-left:3px solid #C9952F;padding-left:12px;margin-bottom:14px">
+        <h3 style="font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:26px;line-height:1;color:#17130F;margin:0">${d.cliente}</h3>
         <p style="font-size:12px;color:#8A857B;margin:2px 0 0">${d.numero} · ${d.fecha}</p>
       </div>
       <table style="width:100%;border-collapse:collapse;font-size:13px">
@@ -828,7 +828,7 @@ function generarPreviewHtml(d) {
       </table>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding:11px 14px;background:#14130F;border-radius:8px">
         <span style="font-size:12px;color:#E6BE73;letter-spacing:.5px;text-transform:uppercase;font-weight:600">Total</span>
-        <span style="font-family:'Fraunces',Georgia,serif;font-size:19px;font-weight:600;color:#E6BE73">$${Number(d.total).toFixed(2)}</span>
+        <span style="font-family:'Barlow Condensed',sans-serif;font-size:26px;font-weight:700;color:#E9C57A">$${Number(d.total).toFixed(2)}</span>
       </div>
       <div style="margin-top:8px;font-size:12px;color:#8A857B">
         Pago: ${d.formaPago} &nbsp;·&nbsp; Entrega: ${d.entrega}
@@ -1146,9 +1146,9 @@ async function guardarEnCRM(datos, pdfBuffer, opciones = {}) {
   }
 
   // 4 — Insertar cotización con estado borrador, pdf_url y snapshot de datos para edición
-  await fetch(`${SUPA_URL}/rest/v1/cotizaciones`, {
+  const cotRes = await fetch(`${SUPA_URL}/rest/v1/cotizaciones`, {
     method: 'POST',
-    headers: { ...h, Prefer: 'return=minimal' },
+    headers: { ...h, Prefer: opciones.origenWeb ? 'return=representation' : 'return=minimal' },
     body: JSON.stringify({
       cliente_id: clienteId,
       numero:     datos.numero,
@@ -1169,9 +1169,28 @@ async function guardarEnCRM(datos, pdfBuffer, opciones = {}) {
         conIva:      opciones.conIva || false,
         conBanco:    opciones.conBanco || false,
         conFirma:    opciones.conFirma || false,
+        origenWeb:   !!opciones.origenWeb,   // uso interno: el cliente llegó por la página web
       },
     }),
   });
+  if (!cotRes.ok) {
+    console.error(`[CRM sync] ${datos.numero} no se guardó:`, await cotRes.text());
+    return;
+  }
+
+  // 5 — Venta web: entra a la comisión de Carlos (tabla mis_ventas, la misma del tracker Mis Ventas)
+  if (opciones.origenWeb) {
+    const [cot] = await cotRes.json();
+    if (cot?.id) {
+      const mvRes = await fetch(`${SUPA_URL}/rest/v1/mis_ventas`, {
+        method: 'POST',
+        headers: { ...h, Prefer: 'return=minimal' },
+        body: JSON.stringify({ cotizacion_id: cot.id, comision_pct: 8.75 }),
+      });
+      if (mvRes.ok) console.log(`[CRM sync] 🌐 ${datos.numero} marcada como venta web`);
+      else console.error('[CRM sync] mis_ventas:', await mvRes.text());
+    }
+  }
 
   console.log(`[CRM sync] ✅ ${datos.numero} guardado para cliente "${datos.cliente}"`);
 }
