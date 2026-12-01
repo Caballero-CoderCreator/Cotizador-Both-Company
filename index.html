@@ -61,6 +61,20 @@
     input[type="text"]:focus, textarea:focus, select:focus { outline: none; border-color: var(--oro); box-shadow: 0 0 0 3px rgba(201,149,47,.18); }
     textarea.mensaje { min-height: 180px; line-height: 1.6; }
     .hint { font-size: 12.5px; color: var(--suave); margin-top: 6px; }
+    .hint-revisar { color: var(--oro-tinta); font-weight: 600; }
+
+    /* ── Cotización ligada a un cliente del CRM ("Nueva orden" desde la ficha) ── */
+    .ligado-crm {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: -8px 0 20px; padding: 10px 14px;
+      border: 1px solid var(--oro-luz); border-radius: 12px; background: var(--oro-claro); color: var(--tinta-2); font-size: 13.5px;
+    }
+    .ligado-crm[hidden] { display: none; }
+    .ligado-crm strong { color: var(--tinta); }
+    .ligado-crm button {
+      margin-left: auto; min-height: 32px; padding: 0 12px; border: 1px solid var(--linea-2); border-radius: 99px;
+      background: #FFFFFF; color: var(--tinta-2); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer;
+    }
+    .ligado-crm button:hover { border-color: var(--oro); }
 
     /* ── Chips de opciones ── */
     .toggles { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
@@ -211,6 +225,11 @@
     </label>
   </div>
 
+  <div class="ligado-crm" id="ligadoCrm" hidden>
+    <span>Cotización para <strong id="ligadoNombre"></strong>: se guardará en su ficha del CRM.</span>
+    <button type="button" onclick="otroCliente()">Es otro cliente</button>
+  </div>
+
   <!-- AVISO API — oculto en producción -->
   <div class="aviso-api" id="avisoApi" style="display:none"></div>
 
@@ -227,6 +246,7 @@
       <div>
         <label>Persona de contacto</label>
         <input type="text" id="contacto" placeholder="Ej: Lic. Jessy Artiga" />
+        <p class="hint hint-revisar" id="contactoAviso" hidden>Es el contacto del pedido anterior. Revísalo antes de generar.</p>
       </div>
     </div>
     <label class="origen-web">
@@ -378,6 +398,7 @@
         <div>
           <label>Atención a (opcional)</label>
           <input type="text" id="g_atencion" placeholder="Nombre de la persona que solicita la oferta" />
+          <p class="hint hint-revisar" id="g_atencionAviso" hidden>Es el contacto del pedido anterior. Revísalo antes de generar.</p>
         </div>
       </div>
       <div class="form-row single">
@@ -539,6 +560,7 @@
       validez15:  document.getElementById('validez15').checked,
       conFirma:   document.getElementById('conFirma').checked,
       origenWeb:  document.getElementById('origenWeb').checked,
+      clienteId:  clienteCRM ? clienteCRM.id : undefined,
     };
     window._origenWeb = payload.origenWeb;
 
@@ -656,6 +678,7 @@
     document.getElementById('contacto').value = '';
     document.getElementById('mensaje').value  = '';
     document.getElementById('origenWeb').checked = false;
+    desligarCliente();
     pdfBlob = null;
     window._clienteActual = null;
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -702,10 +725,60 @@
 
   document.getElementById('g_declaracion').value = DECLARACION_GOB;
 
+  // ── Cliente ligado desde la ficha del CRM ("Nueva orden") ──
+  // El CRM abre ?cliente=&clienteId=&contacto=&modo=gobierno. El id viaja al servidor para que la
+  // cotización caiga en ese perfil aunque el nombre se edite; el contacto es del pedido anterior
+  // y se marca para revisarlo (no copiar a ciegas datos de cotizaciones viejas).
+  let clienteCRM = null;
+  const AVISOS_CONTACTO = { contacto: 'contactoAviso', g_atencion: 'g_atencionAviso' };
+
+  (function aplicarClienteDelCRM() {
+    const q = new URLSearchParams(location.search);
+    const id = q.get('clienteId'), nombre = (q.get('cliente') || '').trim();
+    if (!id || !nombre) return;
+    const contacto = (q.get('contacto') || '').trim();
+    clienteCRM = { id, nombre };
+    history.replaceState(null, '', location.pathname);   // recargar la página no vuelve a ligar
+    document.getElementById('cliente').value = nombre;
+    document.getElementById('g_institucion').value = nombre;
+    if (contacto) {
+      Object.entries(AVISOS_CONTACTO).forEach(([campo, aviso]) => {
+        document.getElementById(campo).value = contacto;
+        document.getElementById(aviso).hidden = false;
+      });
+    }
+    if (q.get('modo') === 'gobierno') {
+      document.querySelector('input[name="version"][value="gobierno"]').checked = true;
+      cambiarVersion('gobierno');
+    }
+    document.getElementById('ligadoNombre').textContent = nombre;
+    document.getElementById('ligadoCrm').hidden = false;
+  })();
+
+  // Si ya tocó el contacto, el aviso sobra
+  Object.entries(AVISOS_CONTACTO).forEach(([campo, aviso]) =>
+    document.getElementById(campo).addEventListener('input', () => { document.getElementById(aviso).hidden = true; }));
+
+  function desligarCliente() {
+    if (!clienteCRM) return;
+    clienteCRM = null;
+    document.getElementById('ligadoCrm').hidden = true;
+    Object.values(AVISOS_CONTACTO).forEach(aviso => { document.getElementById(aviso).hidden = true; });
+  }
+
+  // "Es otro cliente": suelta el perfil y borra lo que se llenó desde el CRM
+  function otroCliente() {
+    desligarCliente();
+    ['cliente', 'contacto', 'g_institucion', 'g_atencion'].forEach(c => { document.getElementById(c).value = ''; });
+    const gob = document.getElementById('bloque-gobierno').style.display === 'block';
+    document.getElementById(gob ? 'g_institucion' : 'cliente').focus();
+  }
+
   function cambiarVersion(v) {
     document.getElementById('bloque-comercial').style.display = v === 'comercial' ? 'block' : 'none';
     document.getElementById('bloque-gobierno').style.display  = v === 'gobierno'  ? 'block' : 'none';
-    document.querySelector('.header-badge').textContent = v === 'gobierno' ? 'Gobierno v2' : 'v1.0';
+    const badge = document.querySelector('.header-badge');   // el rediseño del 27-nov quitó esta etiqueta
+    if (badge) badge.textContent = v === 'gobierno' ? 'Gobierno v2' : 'v1.0';
   }
 
   function filaGobHtml(it = {}) {
@@ -771,6 +844,7 @@
         lugarEntrega: document.getElementById('g_lugar').value,
         garantia:     document.getElementById('g_garantia').value,
         declaracion:  document.getElementById('g_declaracion').value,
+        clienteId:    clienteCRM ? clienteCRM.id : undefined,
       }),
     })
     .then(r => r.json())

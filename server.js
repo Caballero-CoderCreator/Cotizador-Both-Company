@@ -305,7 +305,7 @@ function respetarPrecioDelMensaje(item, montos) {
 //  RUTA PRINCIPAL — POST /cotizar
 // ───────────────────────────────────────────────────────────────────
 app.post('/cotizar', async (req, res) => {
-  const { cliente, contacto, mensaje, formaPago, entrega, conIva, conBanco, validez15, conFirma, origenWeb } = req.body;
+  const { cliente, contacto, mensaje, formaPago, entrega, conIva, conBanco, validez15, conFirma, origenWeb, clienteId } = req.body;
 
   if (!cliente || !mensaje) {
     return res.status(400).json({ error: 'Faltan campos obligatorios.' });
@@ -377,7 +377,7 @@ app.post('/cotizar', async (req, res) => {
     });
 
     // Sync to CRM in background — does not affect mobile/standalone use
-    guardarEnCRM(datos, pdfBuffer, { conIva, conBanco, conFirma, formaPagoKey: formaPago, origenWeb: !!origenWeb }).catch(err => console.error('[CRM sync]', err.message));
+    guardarEnCRM(datos, pdfBuffer, { conIva, conBanco, conFirma, formaPagoKey: formaPago, origenWeb: !!origenWeb, clienteId }).catch(err => console.error('[CRM sync]', err.message));
 
   } catch (err) {
     console.error('Error al generar cotización:', err.message);
@@ -575,7 +575,7 @@ app.post('/gobierno/borrador', async (req, res) => {
 app.post('/gobierno/generar', async (req, res) => {
   const {
     institucion, atencion, tipoPersona, items, validez, formaPago,
-    formaEntrega, lugarEntrega, garantia, declaracion,
+    formaEntrega, lugarEntrega, garantia, declaracion, clienteId,
   } = req.body;
 
   if (!institucion || !Array.isArray(items) || items.length === 0) {
@@ -613,7 +613,7 @@ app.post('/gobierno/generar', async (req, res) => {
     });
 
     // Sync CRM en background — no bloquea la respuesta
-    guardarGobiernoEnCRM(datos, pdfBuffer).catch(err => console.error('[CRM gob]', err.message));
+    guardarGobiernoEnCRM(datos, pdfBuffer, clienteId).catch(err => console.error('[CRM gob]', err.message));
   } catch (err) {
     console.error('Error en /gobierno/generar:', err.message);
     res.status(500).json({ error: 'Error al generar la cotización: ' + err.message });
@@ -1025,7 +1025,18 @@ function generarPreviewGobierno(d) {
     </div>`;
 }
 
-async function guardarGobiernoEnCRM(datos, pdfBuffer) {
+// Cliente elegido en el CRM ("Nueva orden" desde la ficha): si el id existe se usa tal cual,
+// así la cotización cae en ese perfil aunque el nombre se escriba distinto. Si no, null.
+async function clienteDelCRM(id, SUPA_URL, h) {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(id || ''))) return null;
+  try {
+    const r = await fetch(`${SUPA_URL}/rest/v1/clientes?id=eq.${id}&select=id&limit=1`, { headers: h });
+    const filas = await r.json();
+    return Array.isArray(filas) && filas[0] ? filas[0].id : null;
+  } catch { return null; }
+}
+
+async function guardarGobiernoEnCRM(datos, pdfBuffer, clienteIdCRM) {
   const SUPA_URL = process.env.SUPABASE_URL;
   const SUPA_KEY = process.env.SUPABASE_SERVICE_KEY || process.env.SUPABASE_KEY;
   if (!SUPA_URL || !SUPA_KEY) return;
@@ -1038,13 +1049,14 @@ async function guardarGobiernoEnCRM(datos, pdfBuffer) {
   // Cliente = institución. Búsqueda sin distinguir mayúsculas/minúsculas ni espacios
   // extra para no crear perfiles duplicados ("Cosper" vs "COSPER").
   const nombreInst = String(datos.institucion || '').trim().replace(/\s+/g, ' ');
-  const searchRes = await fetch(
+  let clienteId = await clienteDelCRM(clienteIdCRM, SUPA_URL, h);
+  const encontrados = clienteId ? [] : await (await fetch(
     `${SUPA_URL}/rest/v1/clientes?nombre=ilike.${encodeURIComponent(nombreInst)}&limit=1&select=id`,
     { headers: h }
-  );
-  const encontrados = await searchRes.json();
-  let clienteId;
-  if (Array.isArray(encontrados) && encontrados.length > 0) {
+  )).json();
+  if (clienteId) {
+    // ya viene ligado desde el CRM
+  } else if (Array.isArray(encontrados) && encontrados.length > 0) {
     clienteId = encontrados[0].id;
   } else {
     const insertRes = await fetch(`${SUPA_URL}/rest/v1/clientes`, {
@@ -1100,15 +1112,17 @@ async function guardarEnCRM(datos, pdfBuffer, opciones = {}) {
 
   // 1 — Buscar cliente existente por nombre, sin distinguir mayúsculas/minúsculas
   //     ni espacios extra (antes "Cosper" y "COSPER" creaban dos perfiles).
+  //     Si viene ligado desde la ficha del CRM, ese perfil manda.
   const nombreCliente = String(datos.cliente || '').trim().replace(/\s+/g, ' ');
-  const searchRes = await fetch(
+  let clienteId = await clienteDelCRM(opciones.clienteId, SUPA_URL, h);
+  const encontrados = clienteId ? [] : await (await fetch(
     `${SUPA_URL}/rest/v1/clientes?nombre=ilike.${encodeURIComponent(nombreCliente)}&limit=1&select=id`,
     { headers: h }
-  );
-  const encontrados = await searchRes.json();
+  )).json();
 
-  let clienteId;
-  if (Array.isArray(encontrados) && encontrados.length > 0) {
+  if (clienteId) {
+    // ya viene ligado desde el CRM
+  } else if (Array.isArray(encontrados) && encontrados.length > 0) {
     clienteId = encontrados[0].id;
   } else {
     // 2 — Insertar nuevo cliente
